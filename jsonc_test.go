@@ -98,3 +98,51 @@ func TestToJSON(t *testing.T) {
 		})
 	}
 }
+
+func FuzzToJSON(f *testing.F) {
+	seeds := []string{
+		"",
+		`{"a": 1,}`,
+		"{\n// comment\n\"url\": \"https://example.com\", /* multi\nline */\n\"arr\": [1, 2, ],\n}",
+		"/*/ comment */{\"x\": \"a\\\"//b\"}",
+		"\"unterminated\\",
+		"{\"a\": 1}/* unterminated\n",
+	}
+	for _, s := range seeds {
+		f.Add([]byte(s))
+	}
+
+	f.Fuzz(func(t *testing.T, src []byte) {
+		orig := bytes.Clone(src)
+		got := jsonc.ToJSON(src)
+
+		if !bytes.Equal(src, orig) {
+			t.Fatal("input slice was mutated")
+		}
+		if bytes.Count(got, []byte("\n")) != bytes.Count(src, []byte("\n")) {
+			t.Fatalf("newline count changed: got %d, want %d", bytes.Count(got, []byte("\n")), bytes.Count(src, []byte("\n")))
+		}
+		if json.Valid(got) && !bytes.Equal(jsonc.ToJSON(got), got) {
+			t.Fatalf("ToJSON is not idempotent on valid JSON: %q", got)
+		}
+	})
+}
+
+func BenchmarkToJSON(b *testing.B) {
+	input := []byte(`{
+  // MCP server configuration
+  "mcpServers": {
+    "docs": {
+      "url": "https://example.com/mcp", // inline comment
+      /* multi-line
+         description */
+      "args": ["--strict", "--format=json",],
+    },
+  },
+}`)
+	b.SetBytes(int64(len(input)))
+	b.ReportAllocs()
+	for b.Loop() {
+		_ = jsonc.ToJSON(input)
+	}
+}
