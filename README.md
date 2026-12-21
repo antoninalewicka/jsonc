@@ -77,6 +77,37 @@ func main() {
 
 Use `jsonc.ToJSON(src)` directly when you want the cleaned standard JSON `[]byte` (for example, to pass to `json.NewDecoder` or custom unmarshalers).
 
+## Supported Syntax (JSONC vs JSON5)
+
+This library targets **JSONC** (as used by VS Code and TypeScript), not **JSON5**:
+
+| Syntax | Supported |
+| --- | --- |
+| Single-line comments (`// ...`) | Yes |
+| Multi-line comments (`/* ... */`) | Yes |
+| Trailing commas before `}` and `]` | Yes |
+| Leading UTF-8 BOM (`0xEF 0xBB 0xBF`) | Yes |
+| Single-quoted strings, unquoted keys, hex numbers (JSON5) | No |
+
+All `\n` and `\r\n` sequences are preserved so line numbers in `encoding/json` syntax errors match the original input.
+
+## Comparison
+
+| Library | External deps | Approach | Best for |
+| --- | --- | --- | --- |
+| `encoding/json` | 0 (stdlib) | Strict RFC 8259 JSON | Standard JSON without comments |
+| `antoninalewicka/jsonc` | 0 | Strips comments, trailing commas and UTF-8 BOM; preserves newlines | Reading JSONC configs with `encoding/json` and minimal footprint |
+| `tidwall/jsonc` | 0 | Replaces comments/trailing commas with spaces (preserves byte offsets) | Mapping `json.SyntaxError.Offset` directly to input byte offsets |
+| `tailscale/hujson` | Minimal | Full AST parser/formatter | Programmatically editing JSONC while keeping comments intact |
+
+## Benchmarks
+
+Measured with `go test -bench=. -benchmem -run=^$ ./...` on `darwin/arm64` (Apple M5, Go 1.27.5):
+
+```text
+BenchmarkToJSON-10    4925510    224.4 ns/op    1002.63 MB/s    240 B/op    1 allocs/op
+```
+
 ## Maintenance
 
 Renovate groups pre-commit hook updates into a single PR during its weekly
