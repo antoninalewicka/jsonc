@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["pre-commit"],
+  "pre-commit": {
+    "enabled": true
+  },
+  "schedule": ["* 0-3 * * 1"],
+  "timezone": "Etc/UTC",
+  "prConcurrentLimit": 1,
+  "prHourlyLimit": 0,
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "packageRules": [
+    {
+      "matchManagers": ["pre-commit"],
+      "groupName": "pre-commit hooks",
+      "separateMajorMinor": false
+    }
+  ]
+}
