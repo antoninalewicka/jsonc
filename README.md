@@ -2,14 +2,33 @@
 
 [![CI](https://github.com/antoninalewicka/jsonc/actions/workflows/ci.yml/badge.svg)](https://github.com/antoninalewicka/jsonc/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/antoninalewicka/jsonc.svg)](https://pkg.go.dev/github.com/antoninalewicka/jsonc)
+[![Go Version](https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go)](./go.mod)
+[![Release](https://img.shields.io/github/v/release/antoninalewicka/jsonc)](https://github.com/antoninalewicka/jsonc/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-Zero-dependency Go library for converting JSON with Comments (JSONC) into standard JSON.
+Zero-dependency Go library for converting JSON with Comments (JSONC) — such as `tsconfig.json`, VS Code `settings.json` / `tasks.json`, `devcontainer.json` and MCP configuration files — into standard JSON.
+
+```jsonc
+// Input (JSONC)
+{
+  /* Server configuration */
+  "url": "https://example.com/mcp", // URLs inside strings stay intact
+  "enabled": true,
+}
+```
+
+```json
+{
+  "url": "https://example.com/mcp",
+  "enabled": true
+}
+```
 
 ## Features
 
-- Strips single-line comments (`// ...`)
-- Strips multi-line block comments (`/* ... */`)
+- Strips single-line comments (`// ...`) and multi-line block comments (`/* ... */`)
 - Removes trailing commas before `}` and `]`
+- Strips an optional leading UTF-8 BOM (`0xEF 0xBB 0xBF`)
 - Preserves all newline characters (`\n` and `\r\n`) so line numbers in parser errors stay accurate
 - Leaves string literals (including URLs like `https://...` and escaped quotes) untouched
 - Pure standard library, zero external dependencies
@@ -22,11 +41,12 @@ go get github.com/antoninalewicka/jsonc
 
 ## Usage
 
+### `Unmarshal`, `Valid`, and `ToJSON`
+
 ```go
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 
@@ -42,13 +62,50 @@ func main() {
 		"enabled": true,
 	}`)
 
+	if !jsonc.Valid(src) {
+		log.Fatal("invalid JSONC")
+	}
+
 	var cfg map[string]any
-	if err := json.Unmarshal(jsonc.ToJSON(src), &cfg); err != nil {
+	if err := jsonc.Unmarshal(src, &cfg); err != nil {
 		log.Fatal(err)
 	}
 
 	fmt.Println(cfg["url"], cfg["enabled"])
 }
+```
+
+Use `jsonc.ToJSON(src)` directly when you want the cleaned standard JSON `[]byte` (for example, to pass to `json.NewDecoder` or custom unmarshalers).
+
+## Supported Syntax (JSONC vs JSON5)
+
+This library targets **JSONC** (as used by VS Code and TypeScript), not **JSON5**:
+
+| Syntax | Supported |
+| --- | --- |
+| Single-line comments (`// ...`) | Yes |
+| Multi-line comments (`/* ... */`) | Yes |
+| Trailing commas before `}` and `]` | Yes |
+| Leading UTF-8 BOM (`0xEF 0xBB 0xBF`) | Yes |
+| Single-quoted strings, unquoted keys, hex numbers (JSON5) | No |
+
+All `\n` and `\r\n` sequences are preserved so line numbers in `encoding/json` syntax errors match the original input.
+
+## Comparison
+
+| Library | External deps | Approach | Best for |
+| --- | --- | --- | --- |
+| `encoding/json` | 0 (stdlib) | Strict RFC 8259 JSON | Standard JSON without comments |
+| `antoninalewicka/jsonc` | 0 | Strips comments, trailing commas and UTF-8 BOM; preserves newlines | Reading JSONC configs with `encoding/json` and minimal footprint |
+| `tidwall/jsonc` | 0 | Replaces comments/trailing commas with spaces (preserves byte offsets) | Mapping `json.SyntaxError.Offset` directly to input byte offsets |
+| `tailscale/hujson` | Minimal | Full AST parser/formatter | Programmatically editing JSONC while keeping comments intact |
+
+## Benchmarks
+
+Measured with `go test -bench=. -benchmem -run=^$ ./...` on `darwin/arm64` (Apple M5, Go 1.27.5):
+
+```text
+BenchmarkToJSON-10    4925510    224.4 ns/op    1002.63 MB/s    240 B/op    1 allocs/op
 ```
 
 ## Maintenance
