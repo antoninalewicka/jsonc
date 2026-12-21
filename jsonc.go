@@ -1,6 +1,18 @@
 // Package jsonc converts JSON with Comments (JSONC) into standard JSON.
 package jsonc
 
+import "encoding/json"
+
+// Unmarshal converts JSONC data to standard JSON and unmarshals it into v.
+func Unmarshal(data []byte, v any) error {
+	return json.Unmarshal(ToJSON(data), v)
+}
+
+// Valid reports whether data is valid JSONC.
+func Valid(data []byte) bool {
+	return json.Valid(ToJSON(data))
+}
+
 // ToJSON strips an optional leading UTF-8 BOM, line comments, block comments,
 // and trailing commas from JSONC input while preserving all newline characters
 // and leaving string literals intact.

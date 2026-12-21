@@ -143,6 +143,48 @@ func TestToJSONNilInput(t *testing.T) {
 	}
 }
 
+func TestUnmarshal(t *testing.T) {
+	type config struct {
+		URL     string `json:"url"`
+		Enabled bool   `json:"enabled"`
+	}
+
+	input := []byte("\xef\xbb\xbf{\n  // server URL\n  \"url\": \"https://example.com/mcp\",\n  /* enable */\n  \"enabled\": true,\n}")
+
+	var got config
+	if err := jsonc.Unmarshal(input, &got); err != nil {
+		t.Fatalf("Unmarshal() unexpected error: %v", err)
+	}
+	if got.URL != "https://example.com/mcp" || !got.Enabled {
+		t.Fatalf("Unmarshal() = %+v, want {URL:https://example.com/mcp Enabled:true}", got)
+	}
+
+	if err := jsonc.Unmarshal([]byte(`{"url": }`), &got); err == nil {
+		t.Fatal("Unmarshal() expected error for invalid JSONC, got nil")
+	}
+}
+
+func TestValid(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  bool
+	}{
+		{name: "valid JSONC", input: "{\n  // comment\n  \"a\": [1, 2,],\n}", want: true},
+		{name: "valid JSONC with BOM", input: "\xef\xbb\xbf{\"a\": 1,}", want: true},
+		{name: "empty input", input: "", want: false},
+		{name: "invalid syntax", input: `{"a": }`, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := jsonc.Valid([]byte(tc.input)); got != tc.want {
+				t.Fatalf("Valid(%q) = %v, want %v", tc.input, got, tc.want)
+			}
+		})
+	}
+}
+
 func FuzzToJSON(f *testing.F) {
 	seeds := []string{
 		"",
