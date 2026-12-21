@@ -94,6 +94,23 @@ func TestToJSON(t *testing.T) {
 			input: "[1, /* unterminated\n",
 			want:  "[1, \n",
 		},
+		{
+			name:  "leading UTF-8 BOM is stripped",
+			input: "\xef\xbb\xbf{\n  // comment\n  \"a\": 1,\n}",
+			want:  "{\n  \n  \"a\": 1\n}",
+			valid: true,
+		},
+		{
+			name:  "UTF-8 BOM only returns empty output",
+			input: "\xef\xbb\xbf",
+			want:  "",
+		},
+		{
+			name:  "UTF-8 BOM inside string literal is preserved",
+			input: "{\"bom\":\"\xef\xbb\xbf\"}",
+			want:  "{\"bom\":\"\xef\xbb\xbf\"}",
+			valid: true,
+		},
 	}
 
 	for _, tc := range tests {

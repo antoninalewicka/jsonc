@@ -1,9 +1,13 @@
 // Package jsonc converts JSON with Comments (JSONC) into standard JSON.
 package jsonc
 
-// ToJSON strips line comments, block comments and trailing commas from JSONC
-// input while preserving all newline characters and leaving string literals intact.
+// ToJSON strips an optional leading UTF-8 BOM, line comments, block comments,
+// and trailing commas from JSONC input while preserving all newline characters
+// and leaving string literals intact.
 func ToJSON(src []byte) []byte {
+	if len(src) >= 3 && src[0] == 0xEF && src[1] == 0xBB && src[2] == 0xBF {
+		src = src[3:]
+	}
 	dst := make([]byte, 0, len(src))
 	i := 0
 	for i < len(src) {
