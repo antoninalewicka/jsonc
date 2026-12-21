@@ -74,6 +74,26 @@ func TestToJSON(t *testing.T) {
 			want:  `{"url":"https://example.com/*x*/","q":"a\"//b\\","tc":",}"}`,
 			valid: true,
 		},
+		{
+			name:  "standalone slash outside string is preserved",
+			input: `{"a": 1/2}`,
+			want:  `{"a": 1/2}`,
+		},
+		{
+			name:  "comma followed by slash at EOF is preserved",
+			input: `[1,/`,
+			want:  `[1,/`,
+		},
+		{
+			name:  "comma followed by non-comment slash is preserved",
+			input: `[1,/2]`,
+			want:  `[1,/2]`,
+		},
+		{
+			name:  "comma before unterminated comment at EOF is preserved",
+			input: "[1, /* unterminated\n",
+			want:  "[1, \n",
+		},
 	}
 
 	for _, tc := range tests {
@@ -96,6 +116,13 @@ func TestToJSON(t *testing.T) {
 				t.Fatalf("result is not valid JSON: %q", got)
 			}
 		})
+	}
+}
+
+func TestToJSONNilInput(t *testing.T) {
+	got := jsonc.ToJSON(nil)
+	if len(got) != 0 {
+		t.Fatalf("ToJSON(nil) = %q, want empty slice", got)
 	}
 }
 
