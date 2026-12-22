@@ -17,11 +17,20 @@ func Valid(data []byte) bool {
 // and trailing commas from JSONC input while preserving all newline characters
 // and leaving string literals intact.
 func ToJSON(src []byte) []byte {
-	if len(src) >= 3 && src[0] == 0xEF && src[1] == 0xBB && src[2] == 0xBF {
-		src = src[3:]
-	}
-	dst := make([]byte, 0, len(src))
+	return strip(make([]byte, 0, len(src)), src)
+}
+
+// ToJSONInPlace behaves like ToJSON but writes the result into src in place
+// with zero allocations, returning the resulting subslice of src.
+func ToJSONInPlace(src []byte) []byte {
+	return strip(src[:0], src)
+}
+
+func strip(dst, src []byte) []byte {
 	i := 0
+	if len(src) >= 3 && src[0] == 0xEF && src[1] == 0xBB && src[2] == 0xBF {
+		i = 3
+	}
 	for i < len(src) {
 		switch src[i] {
 		case '"':
