@@ -23,6 +23,15 @@ func ExampleToJSON() {
 	// }
 }
 
+func ExampleToJSONInPlace() {
+	buf := []byte(`{"url": "https://example.com/mcp", /* comment */ "enabled": true,}`)
+
+	out := jsonc.ToJSONInPlace(buf)
+	fmt.Println(string(out))
+	// Output:
+	// {"url": "https://example.com/mcp",  "enabled": true}
+}
+
 func ExampleUnmarshal() {
 	type config struct {
 		URL     string `json:"url"`
