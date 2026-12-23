@@ -109,6 +109,10 @@ BenchmarkToJSON-10           5617790    195.3 ns/op    1152.26 MB/s    240 B/op 
 BenchmarkToJSONInPlace-10    6968259    168.4 ns/op    1336.12 MB/s      0 B/op    0 allocs/op
 ```
 
+## Used by
+
+- [mcplint](https://github.com/antoninalewicka/mcplint) — deterministic security linter and pre-commit hook for MCP configuration files
+
 ## Maintenance
 
 Renovate groups pre-commit hook updates into a single PR during its weekly
