@@ -132,14 +132,34 @@ func TestToJSON(t *testing.T) {
 			if tc.valid && !json.Valid(got) {
 				t.Fatalf("result is not valid JSON: %q", got)
 			}
+
+			inPlace := jsonc.ToJSONInPlace(bytes.Clone(src))
+			if !bytes.Equal(inPlace, got) {
+				t.Fatalf("ToJSONInPlace() = %q, want %q", inPlace, got)
+			}
 		})
 	}
 }
 
 func TestToJSONNilInput(t *testing.T) {
-	got := jsonc.ToJSON(nil)
-	if len(got) != 0 {
+	if got := jsonc.ToJSON(nil); len(got) != 0 {
 		t.Fatalf("ToJSON(nil) = %q, want empty slice", got)
+	}
+	if got := jsonc.ToJSONInPlace(nil); len(got) != 0 {
+		t.Fatalf("ToJSONInPlace(nil) = %q, want empty slice", got)
+	}
+}
+
+func TestToJSONInPlaceZeroAllocs(t *testing.T) {
+	src := []byte("\xef\xbb\xbf{\n  // comment\n  \"url\": \"https://example.com\", /* ok */\n  \"enabled\": true,\n}")
+	buf := make([]byte, len(src))
+
+	allocs := testing.AllocsPerRun(100, func() {
+		copy(buf, src)
+		_ = jsonc.ToJSONInPlace(buf)
+	})
+	if allocs != 0 {
+		t.Fatalf("ToJSONInPlace() allocated %v times, want 0", allocs)
 	}
 }
 
@@ -211,11 +231,13 @@ func FuzzToJSON(f *testing.F) {
 		if json.Valid(got) && !bytes.Equal(jsonc.ToJSON(got), got) {
 			t.Fatalf("ToJSON is not idempotent on valid JSON: %q", got)
 		}
+		if inPlace := jsonc.ToJSONInPlace(bytes.Clone(src)); !bytes.Equal(inPlace, got) {
+			t.Fatalf("ToJSONInPlace() = %q, want %q", inPlace, got)
+		}
 	})
 }
 
-func BenchmarkToJSON(b *testing.B) {
-	input := []byte(`{
+var benchInput = []byte(`{
   // MCP server configuration
   "mcpServers": {
     "docs": {
@@ -226,9 +248,21 @@ func BenchmarkToJSON(b *testing.B) {
     },
   },
 }`)
-	b.SetBytes(int64(len(input)))
+
+func BenchmarkToJSON(b *testing.B) {
+	b.SetBytes(int64(len(benchInput)))
 	b.ReportAllocs()
 	for b.Loop() {
-		_ = jsonc.ToJSON(input)
+		_ = jsonc.ToJSON(benchInput)
+	}
+}
+
+func BenchmarkToJSONInPlace(b *testing.B) {
+	buf := make([]byte, len(benchInput))
+	b.SetBytes(int64(len(benchInput)))
+	b.ReportAllocs()
+	for b.Loop() {
+		copy(buf, benchInput)
+		_ = jsonc.ToJSONInPlace(buf)
 	}
 }
