@@ -75,7 +75,7 @@ func main() {
 }
 ```
 
-Use `jsonc.ToJSON(src)` directly when you want the cleaned standard JSON `[]byte` (for example, to pass to `json.NewDecoder` or custom unmarshalers).
+Use `jsonc.ToJSON(src)` directly when you want the cleaned standard JSON `[]byte` (for example, to pass to `json.NewDecoder` or custom unmarshalers), or `jsonc.ToJSONInPlace(buf)` when you own the buffer and want zero allocations.
 
 ## Supported Syntax (JSONC vs JSON5)
 
@@ -105,7 +105,8 @@ All `\n` and `\r\n` sequences are preserved so line numbers in `encoding/json` s
 Measured with `go test -bench=. -benchmem -run=^$ ./...` on `darwin/arm64` (Apple M5, Go 1.27.5):
 
 ```text
-BenchmarkToJSON-10    4925510    224.4 ns/op    1002.63 MB/s    240 B/op    1 allocs/op
+BenchmarkToJSON-10           5617790    195.3 ns/op    1152.26 MB/s    240 B/op    1 allocs/op
+BenchmarkToJSONInPlace-10    6968259    168.4 ns/op    1336.12 MB/s      0 B/op    0 allocs/op
 ```
 
 ## Maintenance
