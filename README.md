@@ -115,15 +115,16 @@ BenchmarkToJSONInPlace-10    6968259    168.4 ns/op    1336.12 MB/s      0 B/op 
 
 ## Maintenance
 
-Renovate groups pre-commit hook updates into a single PR during its weekly
-Monday window (00:00-03:59 UTC). Updates are reviewed and merged manually.
+Renovate groups pre-commit hook and GitHub Actions updates into a single PR
+during its weekly Monday window (00:00-03:59 UTC). Updates are reviewed and
+merged manually.
 
 Every PR runs pre-commit checks, Go tests with the race detector and Go linting
 in CI. Local Go hooks are skipped in the pre-commit CI job because the dedicated
 test and lint jobs run those checks.
 
-Hook updates use `chore(deps)` commits and do not trigger a library release.
-Release Please handles library releases separately.
+Tooling and CI updates use `chore(deps)` commits and do not trigger a library
+release. Release Please handles library releases separately.
 
 ## License
 
