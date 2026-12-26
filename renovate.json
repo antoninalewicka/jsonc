@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "enabledManagers": ["pre-commit"],
+  "enabledManagers": ["pre-commit", "github-actions"],
   "pre-commit": {
     "enabled": true
   },
@@ -13,8 +13,8 @@
   "semanticCommitScope": "deps",
   "packageRules": [
     {
-      "matchManagers": ["pre-commit"],
-      "groupName": "pre-commit hooks",
+      "matchManagers": ["pre-commit", "github-actions"],
+      "groupName": "tooling and CI",
       "separateMajorMinor": false
     }
   ]
