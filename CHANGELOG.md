@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/antoninalewicka/jsonc/compare/v1.1.0...v1.2.0) (2026-12-26)
+
+
+### Features
+
+* add zero-allocation ToJSONInPlace ([9f3fa00](https://github.com/antoninalewicka/jsonc/commit/9f3fa000976ac2bcb1e81924bb97868345478a88))
+
 ## [1.1.0](https://github.com/antoninalewicka/jsonc/compare/v1.0.0...v1.1.0) (2026-12-21)
 
 
